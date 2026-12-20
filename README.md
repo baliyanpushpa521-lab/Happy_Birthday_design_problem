@@ -65,12 +65,12 @@ Happy_Birthday_design_problem/
 
 ## 5. Tools and Technologies
 
-- Verilog HDL
-- RTL Design
-- Digital Logic Design
-- Serial Communication
-- Simulation and Verification
-- Seven-Segment Display
+- **HDL:** Verilog HDL
+- **Online Design Platform:** EDA Playground
+- **Simulator:** Icarus Verilog
+- **Design Approach:** RTL Design
+- **Verification:** Testbench-based Functional Simulation
+- **Digital Concepts:** Serial Communication, Shift Registers, Counters, Pattern Detection, BCD and Seven-Segment Display
 
 ## 6. Output
 
