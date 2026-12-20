@@ -1,0 +1,44 @@
+`timescale 1ns / 1ps
+
+`include "tx_block.v"
+`include "rx_block.v"
+`include "bcd_to_7seg.v"
+
+module top_module #(
+    parameter [3:0] TARGET_MONTH = 4'd2,   // February
+    parameter [4:0] TARGET_DATE  = 5'd27,  // 27       
+    parameter       CLK_FREQ_HZ  = 10000,
+    parameter       NUM_DIG      = 4
+)(
+    input  wire                  i_clk,
+    input  wire                  i_rst,
+    input  wire                  i_tx_ena_n,
+    output wire [NUM_DIG*7-1:0]  o_hit_count,
+    output wire                  o_hit_count_valid
+);
+
+    wire serial_line;
+    wire tx_done_unused;
+
+    tx_block u_tx (
+        .i_clk        (i_clk),
+        .i_rst        (i_rst),
+        .i_tx_ena_n   (i_tx_ena_n),
+        .o_serial_out (serial_line),
+        .o_tx_done    (tx_done_unused)
+    );
+
+    rx_block #(
+        .TARGET_MONTH (TARGET_MONTH),
+        .TARGET_DATE  (TARGET_DATE),
+        .CLK_FREQ_HZ  (CLK_FREQ_HZ),
+        .NUM_DIG      (NUM_DIG)
+    ) u_rx (
+        .i_clk             (i_clk),
+        .i_rst             (i_rst),
+        .i_serial_in       (serial_line),
+        .o_hit_count       (o_hit_count),
+        .o_hit_count_valid (o_hit_count_valid)
+    );
+
+endmodule

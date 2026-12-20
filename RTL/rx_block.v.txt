@@ -1,0 +1,61 @@
+`timescale 1ns / 1ps
+
+module rx_block #(
+    parameter [3:0] TARGET_MONTH = 4'd2,   // February 
+    parameter [4:0] TARGET_DATE  = 5'd27,  // 27       
+    parameter       CLK_FREQ_HZ  = 10000,  
+    parameter       NUM_DIG      = 4       
+)(
+    input  wire                  i_clk,
+    input  wire                  i_rst,
+    input  wire                  i_serial_in,
+    output wire [NUM_DIG*7-1:0]  o_hit_count,
+    output reg                   o_hit_count_valid
+);
+
+    localparam [8:0] TARGET_PATTERN = {TARGET_MONTH, TARGET_DATE};
+
+    reg  [8:0]  shift_reg;       
+    reg  [13:0] sec_timer;       
+    reg  [13:0] hit_cnt;         
+    reg  [13:0] latched_hits;    
+
+    wire [8:0] next_shift = {i_serial_in, shift_reg[8:1]};
+    wire       match      = (next_shift == TARGET_PATTERN);
+
+    always @(posedge i_clk) begin
+        if (i_rst) begin
+            shift_reg         <= 9'd0;
+            sec_timer         <= 14'd0;
+            hit_cnt           <= 14'd0;
+            latched_hits      <= 14'd0;
+            o_hit_count_valid <= 1'b0;
+        end else begin
+            shift_reg <= next_shift;
+
+            if (sec_timer == CLK_FREQ_HZ - 1) begin
+
+              	sec_timer         <= 14'd0;
+                latched_hits      <= match ? (hit_cnt + 14'd1) : hit_cnt;
+                hit_cnt           <= 14'd0;
+                o_hit_count_valid <= 1'b1;
+            end else begin
+                sec_timer         <= sec_timer + 14'd1;
+                o_hit_count_valid <= 1'b0;
+                if (match)
+                    hit_cnt <= hit_cnt + 14'd1;
+            end
+        end
+    end
+
+    wire [3:0] d0 = latched_hits % 10;
+    wire [3:0] d1 = (latched_hits / 10) % 10;
+    wire [3:0] d2 = (latched_hits / 100) % 10;
+    wire [3:0] d3 = (latched_hits / 1000) % 10;
+
+    bcd_to_7seg u_seg0 (.i_bcd(d0), .o_seg(o_hit_count[6:0]));
+    bcd_to_7seg u_seg1 (.i_bcd(d1), .o_seg(o_hit_count[13:7]));
+    bcd_to_7seg u_seg2 (.i_bcd(d2), .o_seg(o_hit_count[20:14]));
+    bcd_to_7seg u_seg3 (.i_bcd(d3), .o_seg(o_hit_count[27:21]));
+
+endmodule
